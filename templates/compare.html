@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Compare Companies - PakTech Interview{% endblock %}
+
+{% block content %}
+<nav class="flex items-center gap-2 text-sm text-gray-500 mb-6">
+    <a href="{{ url_for('index') }}" class="hover:text-indigo-600">Home</a>
+    <i data-feather="chevron-right" class="w-4 h-4"></i>
+    <span class="text-gray-900 font-medium">Compare</span>
+</nav>
+
+<div class="mb-8">
+    <h1 class="text-3xl font-bold text-gray-900 mb-2">Compare Companies</h1>
+    <p class="text-gray-600">Compare interview questions across multiple companies side by side</p>
+</div>
+
+<div class="bg-white rounded-xl p-6 border border-gray-200 mb-8">
+    <form method="GET" action="{{ url_for('compare') }}" class="space-y-4">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Select Companies to Compare (up to 3)</label>
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+                {% for company in all_companies %}
+                <label class="flex items-center gap-2 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors
+                             {% if company.slug in request.args.getlist('companies') %}bg-indigo-50 border-indigo-300{% endif %}">
+                    <input type="checkbox" name="companies" value="{{ company.slug }}" 
+                           {% if company.slug in request.args.getlist('companies') %}checked{% endif %}
+                           class="text-indigo-600 focus:ring-indigo-500 rounded">
+                    <span class="text-sm font-medium text-gray-700">{{ company.name }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Question Type</label>
+                <select name="type" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                    <option value="all" {% if current_type == 'all' %}selected{% endif %}>All Types</option>
+                    <option value="technical" {% if current_type == 'technical' %}selected{% endif %}>Technical</option>
+                    <option value="behavioral" {% if current_type == 'behavioral' %}selected{% endif %}>Behavioral</option>
+                    <option value="hr" {% if current_type == 'hr' %}selected{% endif %}>HR</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="mt-6 px-6 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors">
+                Compare
+            </button>
+        </div>
+    </form>
+</div>
+
+{% if selected_companies %}
+<div class="grid grid-cols-1 {% if selected_companies|length == 2 %}md:grid-cols-2{% elif selected_companies|length >= 3 %}md:grid-cols-3{% endif %} gap-6">
+    {% for company in selected_companies %}
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div class="bg-gradient-to-br from-indigo-500 to-purple-600 p-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center">
+                    <i data-feather="box" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h3 class="font-semibold text-white">{{ company.name }}</h3>
+                    <p class="text-indigo-100 text-sm">{{ company.location }}</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="p-4 max-h-[600px] overflow-y-auto">
+            {% if company_questions[company.slug] %}
+            <div class="space-y-3">
+                {% for question in company_questions[company.slug] %}
+                <div class="p-3 bg-gray-50 rounded-lg">
+                    <div class="flex flex-wrap gap-1 mb-2">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium tag-{{ question.question_type }}">
+                            {{ question.question_type|title }}
+                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium difficulty-{{ question.difficulty }}">
+                            {{ question.difficulty|title }}
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-900">{{ question.question_text }}</p>
+                    <p class="text-xs text-gray-500 mt-1">{{ question.role }}</p>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-8 text-gray-500">
+                <p>No questions found</p>
+            </div>
+            {% endif %}
+        </div>
+        
+        <div class="p-4 border-t border-gray-200 bg-gray-50">
+            <a href="{{ url_for('company_detail', slug=company.slug) }}" 
+               class="text-indigo-600 hover:text-indigo-700 text-sm font-medium flex items-center gap-1">
+                View all questions
+                <i data-feather="arrow-right" class="w-4 h-4"></i>
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="bg-gray-50 rounded-xl p-12 text-center">
+    <div class="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-4">
+        <i data-feather="columns" class="w-8 h-8 text-gray-400"></i>
+    </div>
+    <h3 class="text-lg font-semibold text-gray-900 mb-2">Select companies to compare</h3>
+    <p class="text-gray-500">Choose 2 or more companies above to see their interview questions side by side</p>
+</div>
+{% endif %}
+{% endblock %}

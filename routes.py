@@ -1,6 +1,7 @@
 from flask import render_template, request, redirect, url_for, flash
+from flask_login import login_user, logout_user, login_required, current_user
 from app import app, db
-from models import Company, InterviewQuestion
+from models import Company, InterviewQuestion, User, FavoriteQuestion, FavoriteCompany, UserContributedQuestion
 from web_scraper import get_sample_questions_for_company
 import logging
 
@@ -163,6 +164,10 @@ def index():
         if company.questions.count() == 0:
             seed_questions_for_company(company)
     
+    favorite_company_ids = []
+    if current_user.is_authenticated:
+        favorite_company_ids = [fc.company_id for fc in current_user.favorite_companies.all()]
+    
     companies_with_counts = []
     for company in companies:
         companies_with_counts.append({
@@ -172,7 +177,8 @@ def index():
             'description': company.description,
             'location': company.location,
             'industry': company.industry,
-            'question_count': company.questions.count()
+            'question_count': company.questions.count(),
+            'is_favorite': company.id in favorite_company_ids
         })
     
     return render_template('index.html', companies=companies_with_counts)
@@ -205,6 +211,25 @@ def company_detail(slug):
     
     questions = questions_query.all()
     
+    contributed_query = UserContributedQuestion.query.filter_by(company_id=company.id, is_approved=True)
+    if question_type != 'all':
+        contributed_query = contributed_query.filter_by(question_type=question_type)
+    if difficulty != 'all':
+        contributed_query = contributed_query.filter_by(difficulty=difficulty)
+    if search_query:
+        contributed_query = contributed_query.filter(
+            UserContributedQuestion.question_text.ilike(f'%{search_query}%')
+        )
+    contributed_questions = contributed_query.all()
+    
+    favorite_question_ids = []
+    is_company_favorite = False
+    if current_user.is_authenticated:
+        favorite_question_ids = [fq.question_id for fq in current_user.favorite_questions.all()]
+        is_company_favorite = FavoriteCompany.query.filter_by(
+            user_id=current_user.id, company_id=company.id
+        ).first() is not None
+    
     type_counts = {
         'all': InterviewQuestion.query.filter_by(company_id=company.id).count(),
         'technical': InterviewQuestion.query.filter_by(company_id=company.id, question_type='technical').count(),
@@ -217,10 +242,13 @@ def company_detail(slug):
         'company_detail.html',
         company=company,
         questions=questions,
+        contributed_questions=contributed_questions,
         current_type=question_type,
         current_difficulty=difficulty,
         search_query=search_query,
-        type_counts=type_counts
+        type_counts=type_counts,
+        favorite_question_ids=favorite_question_ids,
+        is_company_favorite=is_company_favorite
     )
 
 
@@ -246,12 +274,17 @@ def search():
     
     questions = questions_query.all()
     
+    favorite_question_ids = []
+    if current_user.is_authenticated:
+        favorite_question_ids = [fq.question_id for fq in current_user.favorite_questions.all()]
+    
     return render_template(
         'search_results.html',
         query=query,
         questions=questions,
         current_type=question_type,
-        result_count=len(questions)
+        result_count=len(questions),
+        favorite_question_ids=favorite_question_ids
     )
 
 
@@ -259,3 +292,225 @@ def search():
 def about():
     """About page."""
     return render_template('about.html')
+
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    """User registration."""
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+    
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        email = request.form.get('email', '').strip()
+        password = request.form.get('password', '')
+        confirm_password = request.form.get('confirm_password', '')
+        
+        if not username or not email or not password:
+            flash('All fields are required.', 'error')
+            return render_template('register.html')
+        
+        if password != confirm_password:
+            flash('Passwords do not match.', 'error')
+            return render_template('register.html')
+        
+        if len(password) < 6:
+            flash('Password must be at least 6 characters.', 'error')
+            return render_template('register.html')
+        
+        if User.query.filter_by(username=username).first():
+            flash('Username already taken.', 'error')
+            return render_template('register.html')
+        
+        if User.query.filter_by(email=email).first():
+            flash('Email already registered.', 'error')
+            return render_template('register.html')
+        
+        try:
+            user = User(username=username, email=email)
+            user.set_password(password)
+            db.session.add(user)
+            db.session.commit()
+            login_user(user)
+            flash('Registration successful! Welcome!', 'success')
+            return redirect(url_for('index'))
+        except Exception as e:
+            db.session.rollback()
+            logger.error(f"Registration error: {e}")
+            flash('An error occurred. Please try again.', 'error')
+    
+    return render_template('register.html')
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    """User login."""
+    if current_user.is_authenticated:
+        return redirect(url_for('index'))
+    
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '')
+        
+        user = User.query.filter_by(username=username).first()
+        
+        if user and user.check_password(password):
+            login_user(user)
+            flash('Login successful!', 'success')
+            next_page = request.args.get('next')
+            return redirect(next_page if next_page else url_for('index'))
+        else:
+            flash('Invalid username or password.', 'error')
+    
+    return render_template('login.html')
+
+
+@app.route('/logout')
+@login_required
+def logout():
+    """User logout."""
+    logout_user()
+    flash('You have been logged out.', 'info')
+    return redirect(url_for('index'))
+
+
+@app.route('/favorites')
+@login_required
+def favorites():
+    """Show user's favorite questions and companies."""
+    favorite_questions = FavoriteQuestion.query.filter_by(user_id=current_user.id).all()
+    favorite_companies = FavoriteCompany.query.filter_by(user_id=current_user.id).all()
+    
+    questions = [fq.question for fq in favorite_questions if fq.question]
+    companies = [fc.company for fc in favorite_companies if fc.company]
+    
+    return render_template('favorites.html', questions=questions, companies=companies)
+
+
+@app.route('/toggle-favorite-question/<int:question_id>', methods=['POST'])
+@login_required
+def toggle_favorite_question(question_id):
+    """Toggle favorite status for a question."""
+    question = InterviewQuestion.query.get_or_404(question_id)
+    
+    existing = FavoriteQuestion.query.filter_by(
+        user_id=current_user.id, question_id=question_id
+    ).first()
+    
+    if existing:
+        db.session.delete(existing)
+        db.session.commit()
+        flash('Question removed from favorites.', 'info')
+    else:
+        favorite = FavoriteQuestion(user_id=current_user.id, question_id=question_id)
+        db.session.add(favorite)
+        db.session.commit()
+        flash('Question added to favorites!', 'success')
+    
+    return redirect(request.referrer or url_for('index'))
+
+
+@app.route('/toggle-favorite-company/<int:company_id>', methods=['POST'])
+@login_required
+def toggle_favorite_company(company_id):
+    """Toggle favorite status for a company."""
+    company = Company.query.get_or_404(company_id)
+    
+    existing = FavoriteCompany.query.filter_by(
+        user_id=current_user.id, company_id=company_id
+    ).first()
+    
+    if existing:
+        db.session.delete(existing)
+        db.session.commit()
+        flash(f'{company.name} removed from favorites.', 'info')
+    else:
+        favorite = FavoriteCompany(user_id=current_user.id, company_id=company_id)
+        db.session.add(favorite)
+        db.session.commit()
+        flash(f'{company.name} added to favorites!', 'success')
+    
+    return redirect(request.referrer or url_for('index'))
+
+
+@app.route('/compare')
+def compare():
+    """Compare questions across multiple companies."""
+    company_slugs = request.args.getlist('companies')
+    question_type = request.args.get('type', 'all')
+    
+    all_companies = Company.query.all()
+    
+    if not company_slugs:
+        return render_template('compare.html', 
+                             all_companies=all_companies, 
+                             selected_companies=[], 
+                             company_questions={},
+                             current_type=question_type)
+    
+    selected_companies = Company.query.filter(Company.slug.in_(company_slugs)).all()
+    
+    company_questions = {}
+    for company in selected_companies:
+        query = InterviewQuestion.query.filter_by(company_id=company.id)
+        if question_type != 'all':
+            query = query.filter_by(question_type=question_type)
+        company_questions[company.slug] = query.limit(10).all()
+    
+    return render_template('compare.html',
+                         all_companies=all_companies,
+                         selected_companies=selected_companies,
+                         company_questions=company_questions,
+                         current_type=question_type)
+
+
+@app.route('/contribute', methods=['GET', 'POST'])
+@login_required
+def contribute():
+    """Submit a user-contributed interview question."""
+    companies = Company.query.all()
+    
+    if request.method == 'POST':
+        company_id = request.form.get('company_id')
+        question_text = request.form.get('question_text', '').strip()
+        role = request.form.get('role', '').strip()
+        question_type = request.form.get('question_type', 'general')
+        difficulty = request.form.get('difficulty', 'medium')
+        interview_date = request.form.get('interview_date', '')
+        experience_notes = request.form.get('experience_notes', '').strip()
+        
+        if not company_id or not question_text:
+            flash('Company and question are required.', 'error')
+            return render_template('contribute.html', companies=companies)
+        
+        try:
+            contribution = UserContributedQuestion(
+                user_id=current_user.id,
+                company_id=int(company_id),
+                question_text=question_text,
+                role=role or 'Software Engineer',
+                question_type=question_type,
+                difficulty=difficulty,
+                interview_date=interview_date or '2024',
+                experience_notes=experience_notes
+            )
+            db.session.add(contribution)
+            db.session.commit()
+            flash('Thank you for your contribution! Your question has been added.', 'success')
+            return redirect(url_for('company_detail', slug=Company.query.get(company_id).slug))
+        except Exception as e:
+            db.session.rollback()
+            logger.error(f"Contribution error: {e}")
+            flash('An error occurred. Please try again.', 'error')
+    
+    return render_template('contribute.html', companies=companies)
+
+
+@app.route('/my-contributions')
+@login_required
+def my_contributions():
+    """Show user's contributed questions."""
+    contributions = UserContributedQuestion.query.filter_by(user_id=current_user.id).order_by(
+        UserContributedQuestion.created_at.desc()
+    ).all()
+    return render_template('my_contributions.html', contributions=contributions)

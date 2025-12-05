@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background-color: #f8fafc;
+  color: #1e293b;
+}
+
+.card-hover {
+  transition: all 0.2s ease-in-out;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.tag-technical {
+  background-color: #dbeafe;
+  color: #1e40af;
+}
+
+.tag-behavioral {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.tag-hr {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.tag-general {
+  background-color: #f3e8ff;
+  color: #7c3aed;
+}
+
+.difficulty-easy {
+  background-color: #d1fae5;
+  color: #065f46;
+}
+
+.difficulty-medium {
+  background-color: #fef3c7;
+  color: #92400e;
+}
+
+.difficulty-hard {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
