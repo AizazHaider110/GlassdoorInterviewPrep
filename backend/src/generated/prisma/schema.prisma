@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique @db.VarChar(64)
+  email        String   @unique @db.VarChar(120)
+  passwordHash String?  @map("password_hash") @db.VarChar(256)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  favoriteQuestions FavoriteQuestion[]
+  favoriteCompanies FavoriteCompany[]
+  contributions     UserContributedQuestion[]
+
+  @@map("user")
+}
+
+model Company {
+  id          Int     @id @default(autoincrement())
+  name        String  @db.VarChar(100)
+  slug        String  @unique @db.VarChar(100)
+  description String?
+  location    String? @db.VarChar(100)
+  industry    String? @db.VarChar(100)
+
+  questions     InterviewQuestion[]
+  favoriteBy    FavoriteCompany[]
+  contributions UserContributedQuestion[]
+
+  @@map("company")
+}
+
+model InterviewQuestion {
+  id            Int     @id @default(autoincrement())
+  companyId     Int     @map("company_id")
+  questionText  String  @map("question_text")
+  questionType  String  @default("general") @map("question_type") @db.VarChar(50)
+  difficulty    String  @default("medium") @db.VarChar(20)
+  role          String? @db.VarChar(100)
+  interviewDate String? @map("interview_date") @db.VarChar(50)
+
+  company     Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  favoritedBy FavoriteQuestion[]
+
+  @@map("interview_question")
+}
+
+model FavoriteQuestion {
+  id         Int @id @default(autoincrement())
+  userId     Int @map("user_id")
+  questionId Int @map("question_id")
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question InterviewQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, questionId])
+  @@map("favorite_question")
+}
+
+model FavoriteCompany {
+  id        Int @id @default(autoincrement())
+  userId    Int @map("user_id")
+  companyId Int @map("company_id")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, companyId])
+  @@map("favorite_company")
+}
+
+model UserContributedQuestion {
+  id              Int      @id @default(autoincrement())
+  userId          Int      @map("user_id")
+  companyId       Int      @map("company_id")
+  questionText    String   @map("question_text")
+  questionType    String   @default("general") @map("question_type") @db.VarChar(50)
+  difficulty      String   @default("medium") @db.VarChar(20)
+  role            String?  @db.VarChar(100)
+  interviewDate   String?  @map("interview_date") @db.VarChar(50)
+  experienceNotes String?  @map("experience_notes")
+  isApproved      Boolean  @default(true) @map("is_approved")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("user_contributed_question")
+}
