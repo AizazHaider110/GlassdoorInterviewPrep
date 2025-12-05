@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}{{ company.name }} Interview Questions - PakTech Interview{% endblock %}
+
+{% block content %}
+<nav class="flex items-center gap-2 text-sm text-gray-500 mb-6">
+    <a href="{{ url_for('index') }}" class="hover:text-indigo-600">Home</a>
+    <i data-feather="chevron-right" class="w-4 h-4"></i>
+    <span class="text-gray-900 font-medium">{{ company.name }}</span>
+</nav>
+
+<div class="bg-white rounded-xl p-6 border border-gray-200 mb-8">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+            <div class="w-16 h-16 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-xl flex items-center justify-center">
+                <i data-feather="box" class="w-8 h-8 text-indigo-600"></i>
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">{{ company.name }}</h1>
+                <div class="flex items-center gap-4 text-sm text-gray-500 mt-1">
+                    <span class="flex items-center gap-1">
+                        <i data-feather="map-pin" class="w-4 h-4"></i>
+                        {{ company.location }}
+                    </span>
+                    <span class="flex items-center gap-1">
+                        <i data-feather="briefcase" class="w-4 h-4"></i>
+                        {{ company.industry }}
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="text-right">
+            <div class="text-3xl font-bold text-indigo-600">{{ type_counts.all }}</div>
+            <div class="text-sm text-gray-500">Interview Questions</div>
+        </div>
+    </div>
+    <p class="text-gray-600 mt-4">{{ company.description }}</p>
+</div>
+
+<div class="flex flex-col lg:flex-row gap-8">
+    <div class="lg:w-64 flex-shrink-0">
+        <div class="bg-white rounded-xl p-4 border border-gray-200 sticky top-24">
+            <h3 class="font-semibold text-gray-900 mb-4">Filters</h3>
+            
+            <form method="GET" action="{{ url_for('company_detail', slug=company.slug) }}">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                    <input type="text" name="q" value="{{ search_query }}" 
+                           placeholder="Search questions..."
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Question Type</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center">
+                            <input type="radio" name="type" value="all" {% if current_type == 'all' %}checked{% endif %}
+                                   class="text-indigo-600 focus:ring-indigo-500">
+                            <span class="ml-2 text-sm text-gray-600">All ({{ type_counts.all }})</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" name="type" value="technical" {% if current_type == 'technical' %}checked{% endif %}
+                                   class="text-indigo-600 focus:ring-indigo-500">
+                            <span class="ml-2 text-sm text-gray-600">Technical ({{ type_counts.technical }})</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" name="type" value="behavioral" {% if current_type == 'behavioral' %}checked{% endif %}
+                                   class="text-indigo-600 focus:ring-indigo-500">
+                            <span class="ml-2 text-sm text-gray-600">Behavioral ({{ type_counts.behavioral }})</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="radio" name="type" value="hr" {% if current_type == 'hr' %}checked{% endif %}
+                                   class="text-indigo-600 focus:ring-indigo-500">
+                            <span class="ml-2 text-sm text-gray-600">HR ({{ type_counts.hr }})</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Difficulty</label>
+                    <select name="difficulty" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                        <option value="all" {% if current_difficulty == 'all' %}selected{% endif %}>All Levels</option>
+                        <option value="easy" {% if current_difficulty == 'easy' %}selected{% endif %}>Easy</option>
+                        <option value="medium" {% if current_difficulty == 'medium' %}selected{% endif %}>Medium</option>
+                        <option value="hard" {% if current_difficulty == 'hard' %}selected{% endif %}>Hard</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="w-full px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
+                    Apply Filters
+                </button>
+                
+                {% if current_type != 'all' or current_difficulty != 'all' or search_query %}
+                <a href="{{ url_for('company_detail', slug=company.slug) }}" 
+                   class="block w-full mt-2 px-4 py-2 text-center text-gray-600 border border-gray-300 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors">
+                    Clear Filters
+                </a>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+    
+    <div class="flex-1">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-xl font-semibold text-gray-900">Interview Questions</h2>
+            <span class="text-sm text-gray-500">{{ questions|length }} results</span>
+        </div>
+        
+        {% if questions %}
+        <div class="space-y-4">
+            {% for question in questions %}
+            <div class="bg-white rounded-xl p-6 border border-gray-200 card-hover">
+                <div class="flex items-start justify-between gap-4 mb-3">
+                    <div class="flex flex-wrap gap-2">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium tag-{{ question.question_type }}">
+                            {% if question.question_type == 'technical' %}
+                            <i data-feather="code" class="w-3 h-3 mr-1"></i>
+                            {% elif question.question_type == 'behavioral' %}
+                            <i data-feather="users" class="w-3 h-3 mr-1"></i>
+                            {% elif question.question_type == 'hr' %}
+                            <i data-feather="user-check" class="w-3 h-3 mr-1"></i>
+                            {% else %}
+                            <i data-feather="help-circle" class="w-3 h-3 mr-1"></i>
+                            {% endif %}
+                            {{ question.question_type|title }}
+                        </span>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium difficulty-{{ question.difficulty }}">
+                            {{ question.difficulty|title }}
+                        </span>
+                    </div>
+                    <span class="text-xs text-gray-400 whitespace-nowrap">{{ question.interview_date }}</span>
+                </div>
+                
+                <p class="text-gray-900 leading-relaxed mb-3">{{ question.question_text }}</p>
+                
+                <div class="flex items-center gap-4 text-sm text-gray-500">
+                    <span class="flex items-center gap-1">
+                        <i data-feather="user" class="w-4 h-4"></i>
+                        {{ question.role }}
+                    </span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="bg-white rounded-xl p-12 border border-gray-200 text-center">
+            <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i data-feather="search" class="w-8 h-8 text-gray-400"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-gray-900 mb-2">No questions found</h3>
+            <p class="text-gray-500 mb-4">Try adjusting your filters or search terms.</p>
+            <a href="{{ url_for('company_detail', slug=company.slug) }}" 
+               class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition-colors">
+                Clear all filters
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

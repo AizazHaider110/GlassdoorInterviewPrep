@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}About - PakTech Interview{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <nav class="flex items-center gap-2 text-sm text-gray-500 mb-6">
+        <a href="{{ url_for('index') }}" class="hover:text-indigo-600">Home</a>
+        <i data-feather="chevron-right" class="w-4 h-4"></i>
+        <span class="text-gray-900 font-medium">About</span>
+    </nav>
+    
+    <div class="bg-white rounded-xl p-8 border border-gray-200 mb-8">
+        <h1 class="text-3xl font-bold text-gray-900 mb-4">About PakTech Interview</h1>
+        
+        <p class="text-gray-600 mb-6 leading-relaxed">
+            PakTech Interview is a comprehensive resource designed to help software engineers and developers 
+            prepare for interviews at leading Pakistani technology companies. Our platform aggregates commonly 
+            asked interview questions from companies like Arbisoft, NetSol, Dubizzle Labs, Systems Limited, and more.
+        </p>
+        
+        <h2 class="text-xl font-semibold text-gray-900 mb-3">Featured Companies</h2>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+            <div class="bg-gray-50 rounded-lg p-4">
+                <h3 class="font-medium text-gray-900">Arbisoft</h3>
+                <p class="text-sm text-gray-500">Lahore</p>
+            </div>
+            <div class="bg-gray-50 rounded-lg p-4">
+                <h3 class="font-medium text-gray-900">NetSol Technologies</h3>
+                <p class="text-sm text-gray-500">Lahore</p>
+            </div>
+            <div class="bg-gray-50 rounded-lg p-4">
+                <h3 class="font-medium text-gray-900">Dubizzle Labs</h3>
+                <p class="text-sm text-gray-500">Lahore</p>
+            </div>
+            <div class="bg-gray-50 rounded-lg p-4">
+                <h3 class="font-medium text-gray-900">Systems Limited</h3>
+                <p class="text-sm text-gray-500">Lahore</p>
+            </div>
+            <div class="bg-gray-50 rounded-lg p-4">
+                <h3 class="font-medium text-gray-900">i2c Inc.</h3>
+                <p class="text-sm text-gray-500">Lahore</p>
+            </div>
+            <div class="bg-gray-50 rounded-lg p-4">
+                <h3 class="font-medium text-gray-900">Folio3</h3>
+                <p class="text-sm text-gray-500">Karachi</p>
+            </div>
+        </div>
+        
+        <h2 class="text-xl font-semibold text-gray-900 mb-3">Question Categories</h2>
+        <div class="space-y-3 mb-6">
+            <div class="flex items-start gap-3">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium tag-technical">
+                    <i data-feather="code" class="w-3 h-3 mr-1"></i>
+                    Technical
+                </span>
+                <p class="text-sm text-gray-600">Coding, algorithms, system design, databases, and technology-specific questions.</p>
+            </div>
+            <div class="flex items-start gap-3">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium tag-behavioral">
+                    <i data-feather="users" class="w-3 h-3 mr-1"></i>
+                    Behavioral
+                </span>
+                <p class="text-sm text-gray-600">Questions about past experiences, teamwork, problem-solving, and soft skills.</p>
+            </div>
+            <div class="flex items-start gap-3">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium tag-hr">
+                    <i data-feather="user-check" class="w-3 h-3 mr-1"></i>
+                    HR
+                </span>
+                <p class="text-sm text-gray-600">Salary expectations, career goals, company culture fit, and general HR questions.</p>
+            </div>
+        </div>
+        
+        <h2 class="text-xl font-semibold text-gray-900 mb-3">How to Use</h2>
+        <ol class="list-decimal list-inside space-y-2 text-gray-600 mb-6">
+            <li>Browse companies from the home page to find the one you're interviewing with.</li>
+            <li>Use filters to narrow down questions by type (Technical, Behavioral, HR) and difficulty.</li>
+            <li>Search for specific topics or keywords across all companies.</li>
+            <li>Practice answering questions to prepare for your interview.</li>
+        </ol>
+        
+        <div class="bg-indigo-50 rounded-lg p-4 border border-indigo-100">
+            <h3 class="font-medium text-indigo-900 mb-2">Disclaimer</h3>
+            <p class="text-sm text-indigo-700">
+                The interview questions displayed on this platform are based on publicly available information 
+                and common industry practices. They are intended for preparation purposes only and may not 
+                represent actual interview questions from specific companies.
+            </p>
+        </div>
+    </div>
+    
+    <div class="text-center">
+        <a href="{{ url_for('index') }}" class="inline-flex items-center px-6 py-3 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors">
+            <i data-feather="arrow-left" class="w-5 h-5 mr-2"></i>
+            Back to Companies
+        </a>
+    </div>
+</div>
+{% endblock %}
